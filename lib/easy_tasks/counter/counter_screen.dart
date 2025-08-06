@@ -1,53 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'counter_cubit.dart';
 
-class CounterScreen extends StatefulWidget {
+class CounterScreen extends StatelessWidget {
   const CounterScreen({super.key});
 
   @override
-  State<CounterScreen> createState() => _CounterScreenState();
-}
-
-class _CounterScreenState extends State<CounterScreen> {
-  int count = 0;
-
-  void onButtonPressed() {
-    setState(() {
-      count++;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Counter with reset'),),
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('Current count is $count'),
-          SizedBox(height: 10.0),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ElevatedButton(
-                onPressed: onButtonPressed,
-                child: Text('Increase Count'),
-              ),
-              SizedBox(width: 5.0),
-              Visibility(
-                visible: count!=0,
-                child: ElevatedButton(
-                  onPressed: (){
-                    setState(() {
-                      count = 0;
-                    });
-                  },
-                  child: Text('Reset Count'),
-                ),
-              ),
-
-            ],
+    return BlocProvider(
+      create: (_) => CounterCubit(),
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Counter with Reset')),
+        body: Center(
+          child: BlocBuilder<CounterCubit, int>(
+            builder: (context, count) {
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('Current count is $count'),
+                  const SizedBox(height: 10.0),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton(
+                        onPressed: () => context.read<CounterCubit>().increment(),
+                        child: const Text('Increase Count'),
+                      ),
+                      const SizedBox(width: 5.0),
+                      if (count != 0)
+                        ElevatedButton(
+                          onPressed: () => context.read<CounterCubit>().reset(),
+                          child: const Text('Reset Count'),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }

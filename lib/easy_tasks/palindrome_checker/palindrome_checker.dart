@@ -1,67 +1,82 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'palindrome_cubit.dart';
 
-class PalindromeChecker extends StatefulWidget {
+class PalindromeChecker extends StatelessWidget {
   const PalindromeChecker({super.key});
 
   @override
-  State<PalindromeChecker> createState() => _PalindromeCheckerState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => PalindromeCubit(),
+      child: const PalindromeCheckerView(),
+    );
+  }
 }
 
-class _PalindromeCheckerState extends State<PalindromeChecker> {
-  final _palindromeController = TextEditingController();
+class PalindromeCheckerView extends StatefulWidget {
+  const PalindromeCheckerView({super.key});
 
-  bool isPalindrome = false;
+  @override
+  State<PalindromeCheckerView> createState() => _PalindromeCheckerViewState();
+}
 
-  String reverseWord(String result) {
-    final splitResult = result.split('');
-    return splitResult.reversed.join('').toLowerCase();
+class _PalindromeCheckerViewState extends State<PalindromeCheckerView> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _checkPalindrome(BuildContext context) {
+    final text = _controller.text.trim();
+    if (text.isNotEmpty) {
+      context.read<PalindromeCubit>().check(text);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Palindrome Checker'),),
+      appBar: AppBar(title: const Text('Palindrome Checker')),
       body: Padding(
         padding: const EdgeInsets.all(32.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             TextField(
-              controller: _palindromeController,
-              decoration: InputDecoration(
+              controller: _controller,
+              decoration: const InputDecoration(
                 hintText: 'Enter a word...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.all(Radius.circular(10.0)),
                 ),
               ),
+              onSubmitted: (_) => _checkPalindrome(context),
             ),
-            SizedBox(height: 20.0),
+            const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () {
-                final result = reverseWord(_palindromeController.text);
-                setState(() {
-                  isPalindrome =
-                      (result == _palindromeController.text.toLowerCase());
-                });
-              },
-              child: Text('Check'),
+              onPressed: () => _checkPalindrome(context),
+              child: const Text('Check'),
             ),
-            SizedBox(height: 20.0),
-            if (_palindromeController.text.isNotEmpty)
-              Text(
-                isPalindrome
-                    ? '${_palindromeController.text} is a palindrome'
-                    : '${_palindromeController.text} is not a palindrome',
-              ),
+            const SizedBox(height: 20),
+            BlocBuilder<PalindromeCubit, PalindromeState>(
+              builder: (context, state) {
+                if (state.input.isEmpty || state.isPalindrome == null) {
+                  return const SizedBox.shrink();
+                }
+                return Text(
+                  state.isPalindrome!
+                      ? '${state.input} is a palindrome'
+                      : '${state.input} is not a palindrome',
+                );
+              },
+            ),
           ],
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-    _palindromeController.dispose();
   }
 }

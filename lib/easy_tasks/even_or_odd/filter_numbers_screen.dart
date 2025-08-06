@@ -1,180 +1,103 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'filter_cubit.dart';
 
-class FilterNumbersScreen extends StatefulWidget {
+class FilterNumbersScreen extends StatelessWidget {
   const FilterNumbersScreen({super.key});
 
   @override
-  State<FilterNumbersScreen> createState() => _FilterNumbersScreenState();
-}
-
-class _FilterNumbersScreenState extends State<FilterNumbersScreen> {
-  Set<int> allNumbers = {
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-  };
-  String? filters;
-  Set<int> filteredOddNumbers = {};
-  Set<int> filteredEvenNumbers = {};
-
-  Set<int> getOddNumbers(int number) {
-    if (number % 2 != 0) {
-      filteredOddNumbers.add(number);
-    }
-    return filteredOddNumbers;
-  }
-
-  Set<int> getEvenNumbers(int number) {
-    if (number % 2 == 0) {
-      filteredEvenNumbers.add(number);
-    }
-    return filteredEvenNumbers;
-  }
-
-  void onButtonPressed(String filterName) {
-    if (filterName == 'All') {
-      setState(() {
-        filters = filterName;
-      });
-    } else if (filterName == 'Odd') {
-      allNumbers.map((number) {
-        getOddNumbers(number);
-      }).toList();
-      setState(() {
-        filters = filterName;
-      });
-    } else if (filterName == 'Even') {
-      allNumbers.map((number) {
-        getEvenNumbers(number);
-      }).toList();
-      setState(() {
-        filters = filterName;
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Even or Odd Filter'),),
-      body: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildFilterContainer(
-                  filterText: 'All',
-                  color: filters== 'All' ? Colors.orange : Colors.grey,
-                  onTap: () {
-                    onButtonPressed('All');
-                  },
-                ),
-                SizedBox(width: 8.0),
-                _buildFilterContainer(
-                  filterText: 'Odd',
-                  color: filters== 'Odd' ? Colors.orange : Colors.grey,
-                  onTap: () {
-                    onButtonPressed('Odd');
-                  },
-                ),
-                SizedBox(width: 8.0),
-                _buildFilterContainer(
-                  filterText: 'Even',
-                  color: filters== 'Even' ? Colors.orange : Colors.grey,
-                  onTap: () {
-                    onButtonPressed('Even');
-                  },
-                ),
-              ],
-            ),
-            SizedBox(height: 10),
-            _buildFilteredListView(filters),
-          ],
+    return BlocProvider(
+      create: (_) => FilterCubit(),
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Even or Odd Filter')),
+        body: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Column(
+            children: [
+              const FilterButtonsRow(),
+              const SizedBox(height: 10),
+              const FilteredNumbersList(),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildFilteredListView(String? filters) {
-    switch (filters) {
-      case 'Even':
-        return _buildListView(
-          numbers: filteredEvenNumbers,
-          itemCount: filteredEvenNumbers.length,
-          color: Colors.green,
-        );
-      case 'Odd':
-        return _buildListView(
-          numbers: filteredOddNumbers,
-          itemCount: filteredOddNumbers.length,
-          color: Colors.red,
-        );
-      case 'All':
-        return _buildListView(
-          numbers: allNumbers,
-          itemCount: allNumbers.length,
-        );
-      default:
-        return _buildListView(
-          numbers: allNumbers,
-          itemCount: allNumbers.length,
-        );
-    }
-  }
+class FilterButtonsRow extends StatelessWidget {
+  const FilterButtonsRow({super.key});
 
-  Widget _buildListView({
-    int? itemCount,
-    required Set<int> numbers,
-    Color? color,
-  }) {
-    return Expanded(
-      child: ListView.builder(
-        itemCount: itemCount,
-        itemBuilder: (context, index) {
-          return Card(
-            elevation: 5.0,
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text(
-                '${numbers.elementAt(index)}',
-                style: TextStyle(color: color),
-              ),
-            ),
-          );
-        },
-      ),
+  @override
+  Widget build(BuildContext context) {
+    final selected = context.select((FilterCubit cubit) => cubit.state.selected);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _buildButton(context, FilterType.all, selected),
+        const SizedBox(width: 8),
+        _buildButton(context, FilterType.odd, selected),
+        const SizedBox(width: 8),
+        _buildButton(context, FilterType.even, selected),
+      ],
     );
   }
 
-  Widget _buildFilterContainer({
-    required String filterText,
-    void Function()? onTap,
-    Color? color,
-  }) {
+  Widget _buildButton(BuildContext context, FilterType type, FilterType selected) {
+    final label = type.name[0].toUpperCase() + type.name.substring(1);
+    final isSelected = type == selected;
+
     return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(side: BorderSide(color: color!)),
-      child: Text(filterText, style: TextStyle(color: Colors.black)),
+      onPressed: () => context.read<FilterCubit>().applyFilter(type),
+      style: OutlinedButton.styleFrom(
+        side: BorderSide(color: isSelected ? Colors.orange : Colors.grey),
+      ),
+      child: Text(label, style: const TextStyle(color: Colors.black)),
     );
+  }
+}
+
+class FilteredNumbersList extends StatelessWidget {
+  const FilteredNumbersList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<FilterCubit, FilterState>(
+      builder: (context, state) {
+        final numbers = state.numbers;
+        final color = _getColor(state.selected);
+
+        return Expanded(
+          child: ListView.builder(
+            itemCount: numbers.length,
+            itemBuilder: (context, index) {
+              return Card(
+                elevation: 5,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    '${numbers.elementAt(index)}',
+                    style: TextStyle(color: color),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Color? _getColor(FilterType type) {
+    switch (type) {
+      case FilterType.even:
+        return Colors.green;
+      case FilterType.odd:
+        return Colors.red;
+      default:
+        return null;
+    }
   }
 }

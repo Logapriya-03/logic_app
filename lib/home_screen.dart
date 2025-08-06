@@ -5,6 +5,9 @@ import 'package:logic_app/easy_tasks/even_or_odd/filter_numbers_screen.dart';
 import 'package:logic_app/easy_tasks/palindrome_checker/palindrome_checker.dart';
 import 'package:logic_app/tasks_model.dart';
 
+import 'easy_tasks/cubit_usage/data_usage_screen.dart';
+import 'easy_tasks/isolate/isolate_demo_screen.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -29,6 +32,8 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksModel(taskCount: 3, taskTitle: 'Even/Odd Number List', navigateTo: FilterNumbersScreen()),
     TasksModel(taskCount: 4, taskTitle: 'Product Price Calculator'),
     TasksModel(taskCount: 5, taskTitle: 'Custom Login Logic'),
+    TasksModel(taskCount: 6, taskTitle: 'Cubit Usage', navigateTo: CubitUsageScreen()),
+    TasksModel(taskCount: 7, taskTitle: 'Isolate Demo', navigateTo: IsolateDemoScreen()),
   ];
 
   final List<TasksModel> normalTasks = [
@@ -38,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksModel(taskCount: 4, taskTitle: 'Survey form with dynamic questions'),
     TasksModel(taskCount: 5, taskTitle: 'Shopping List builder'),
     TasksModel(taskCount: 6, taskTitle: 'Live score Tracker'),
+
   ];
 
   final List<TasksModel> hardTasks = [
